@@ -1,0 +1,282 @@
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Sora:wght@600;700&family=Work+Sans:wght@400;500;600;700&family=Material+Symbols+Outlined");
+
+.dashboard-page{--dash-primary:#932c17;--dash-secondary:#8f4e00;--dash-tertiary:#005869;--dash-success:#1f6e43;--dash-bg:#fcf9f4;--dash-low:#f6f3ee;--dash-border:#dfc0b9;--dash-text:#1c1c19;--dash-muted:#58423d;min-height:100vh;background:var(--dash-bg);color:var(--dash-text);font-family:"Work Sans",sans-serif}
+.dashboard-page *{box-sizing:border-box}
+.dashboard-page .material-symbols-outlined{font-family:"Material Symbols Outlined";font-weight:normal;font-style:normal;font-size:24px;line-height:1;display:inline-block;white-space:nowrap;direction:ltr;-webkit-font-feature-settings:"liga";-webkit-font-smoothing:antialiased}
+.dashboard-header{position:sticky;top:0;z-index:20;padding:16px 24px;background:var(--dash-bg);border-bottom:1px solid var(--dash-border)}
+.dashboard-header-inner{max-width:1440px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.dashboard-brand{display:flex;align-items:center;gap:14px}.dashboard-brand-icon{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--dash-primary);color:white}
+.dashboard-brand h1{margin:0;font:600 20px "Sora",sans-serif}.dashboard-brand p{margin:4px 0 0;color:var(--dash-muted);font-size:12px}
+.period-switch{display:flex;align-items:center;gap:4px;padding:4px;border-radius:999px;background:var(--dash-low)}
+.period-switch button{padding:9px 16px;border:0;border-radius:999px;background:transparent;color:var(--dash-muted);font:600 12px "Work Sans",sans-serif;cursor:pointer;transition:background .15s,color .15s}
+.period-switch button.active{background:var(--dash-primary);color:white}
+.online-status{display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;background:var(--dash-low);font-size:12px;font-weight:600}
+.online-status i{width:8px;height:8px;border-radius:50%;background:var(--dash-success)}
+.dashboard-main{width:min(1440px,100%);margin:auto;padding:24px;display:flex;flex-direction:column;gap:18px}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.dashboard-card{min-width:0;padding:16px;border:1px solid var(--dash-border);border-radius:18px;background:#fff}
+.kpi-card{display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:142px}
+.kpi-card-top{display:flex;justify-content:space-between;align-items:center;color:var(--dash-muted);font-size:12px;font-weight:600}
+.kpi-card-top .material-symbols-outlined{font-size:21px}.tone-primary{color:var(--dash-primary)}.tone-secondary{color:var(--dash-secondary)}.tone-tertiary{color:var(--dash-tertiary)}.tone-success{color:var(--dash-success)}
+.kpi-value{font:600 20px "IBM Plex Mono",monospace;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+.kpi-card p{margin:0;color:var(--dash-muted);font-size:12px}.kpi-card p.positive-text{color:var(--dash-success)}
+.dashboard-middle{display:grid;grid-template-columns:minmax(0,2fr) minmax(300px,1fr);gap:16px;align-items:stretch}
+.dashboard-side{display:flex;flex-direction:column;gap:16px}
+.section-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.dashboard-card h2{margin:0;font:600 17px "Sora",sans-serif}.section-heading p{margin:5px 0 0;color:var(--dash-muted);font-size:12px}
+.peak-label{padding:7px 11px;border-radius:999px;background:var(--dash-low);font-size:11px;font-weight:600}
+.sales-card{display:flex;flex-direction:column;gap:18px}.sales-chart{height:225px;padding-top:16px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;align-items:end;border-bottom:1px solid var(--dash-border)}
+.chart-column{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:7px;min-width:0}
+.chart-value{color:var(--dash-muted);font:500 10px "IBM Plex Mono",monospace;white-space:nowrap}
+.chart-bar{width:min(100%,44px);min-height:5px;border-radius:7px 7px 0 0;background:#fea047;transition:height .2s ease}
+.chart-bar.highlight{background:var(--dash-primary)}
+.chart-label{padding-bottom:7px;color:var(--dash-muted);font-size:11px;font-weight:600}
+.payment-card,.stock-card{display:flex;flex-direction:column;gap:14px}
+.payment-list{display:flex;flex-direction:column;gap:14px}
+.payment-row{display:flex;flex-direction:column;gap:7px}
+.payment-label{display:flex;justify-content:space-between;gap:10px;font-size:12px}.payment-label strong{font:500 11px "IBM Plex Mono",monospace;white-space:nowrap}
+.progress-track{height:8px;overflow:hidden;border-radius:99px;background:#f0ede9}.progress-fill{height:100%;border-radius:99px}.progress-fill.primary{background:var(--dash-primary)}.progress-fill.secondary{background:var(--dash-secondary)}.progress-fill.tertiary{background:var(--dash-tertiary)}
+.warning-pill{padding:5px 10px;border-radius:99px;background:#ffdad6;color:#93000a;font-size:11px;font-weight:600}
+.stock-list{display:flex;flex-direction:column;gap:8px}.stock-item{display:flex;justify-content:space-between;gap:8px;padding:10px;border-radius:10px;background:var(--dash-low);font-size:12px}.stock-item strong{color:#ba1a1a;font:500 11px "IBM Plex Mono",monospace;white-space:nowrap}
+.dashboard-bottom{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:16px;align-items:stretch}
+.top-menu-card,.recent-card{display:flex;flex-direction:column;gap:14px}
+.muted-caption{color:var(--dash-muted);font-size:11px}
+.top-menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.top-menu-item{display:flex;align-items:center;gap:10px;min-width:0;padding:9px;border-radius:11px;background:var(--dash-low)}
+.top-menu-item img{width:56px;height:48px;flex-shrink:0;border-radius:8px;object-fit:cover}
+.top-menu-item div{min-width:0}.top-menu-item strong{display:block;font-size:12px;line-height:1.4}
+.top-menu-item p{margin:5px 0 0;color:var(--dash-muted);font-size:10px}.top-menu-item b{color:var(--dash-primary);font:500 10px "IBM Plex Mono",monospace}
+.recent-list{display:flex;flex-direction:column}.recent-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--dash-border)}.recent-item:last-child{border-bottom:0}
+.recent-item strong{font-size:12px}.recent-item p{margin:5px 0 0;color:var(--dash-muted);font-size:11px}.recent-item>b{font:500 12px "IBM Plex Mono",monospace;white-space:nowrap}
+@media(max-width:1050px){.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-middle{grid-template-columns:1fr}.dashboard-side{display:grid;grid-template-columns:1fr 1fr}}
+@media(max-width:700px){.dashboard-header{position:static;padding:14px 16px}.dashboard-header-inner{align-items:flex-start}.dashboard-brand{width:100%}.period-switch{order:3;width:100%;justify-content:space-between}.period-switch button{flex:1;padding:9px 8px}.online-status{position:absolute;right:16px;top:18px}.dashboard-main{padding:16px;gap:14px}.kpi-grid{gap:10px}.kpi-card{min-height:130px;padding:12px}.kpi-value{font-size:16px}.dashboard-side,.dashboard-bottom{grid-template-columns:1fr}.top-menu-grid{grid-template-columns:1fr}.sales-chart{gap:5px}.chart-value{font-size:8px}.chart-label{font-size:9px}.dashboard-card{padding:13px}}
+@media(max-width:390px){.kpi-grid{grid-template-columns:1fr}.online-status{font-size:10px;padding:7px 9px}.dashboard-brand h1{font-size:17px}.dashboard-brand p{font-size:10px}}
+
+/* Responsive refinement to preserve the supplied Kopi Sore dashboard hierarchy */
+.dashboard-page{width:100%;overflow-x:clip}
+.dashboard-header{background:#fcf9f4}
+.dashboard-card{border-radius:12px;box-shadow:none}
+.dashboard-brand-icon{border-radius:8px}
+.dashboard-brand h1{letter-spacing:-.15px}
+.dashboard-main{gap:24px}
+.kpi-card{min-height:142px}
+.sales-card{min-height:100%;padding:16px}
+.chart-bar{background:#fea047}
+.chart-bar.highlight{background:#932c17}
+.payment-card,.stock-card,.top-menu-card,.recent-card{border-radius:12px}
+.top-menu-item{border-radius:8px}
+@media(max-width:1050px){
+ .dashboard-main{padding:20px;gap:18px}
+ .dashboard-middle{grid-template-columns:minmax(0,1fr)}
+ .dashboard-side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dashboard-bottom{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:700px){
+ .dashboard-header{padding:14px 14px 12px}
+ .dashboard-header-inner{gap:12px}
+ .dashboard-brand{gap:10px;padding-right:94px}
+ .dashboard-brand-icon{width:40px;height:40px;flex:0 0 40px}
+ .dashboard-brand h1{font-size:17px;line-height:1.25}
+ .dashboard-brand p{font-size:10px;line-height:1.4}
+ .online-status{top:18px;right:14px;padding:7px 9px;font-size:10px}
+ .period-switch{order:3;width:100%;padding:3px}
+ .period-switch button{padding:8px 5px;font-size:11px}
+ .dashboard-main{padding:14px 12px 22px;gap:12px}
+ .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .kpi-card{min-height:122px;padding:11px;gap:7px;border-radius:12px}
+ .kpi-card-top{font-size:10px;gap:5px}
+ .kpi-card-top .material-symbols-outlined{font-size:18px}
+ .kpi-value{font-size:clamp(13px,3.8vw,16px);letter-spacing:-.5px;overflow-wrap:anywhere}
+ .kpi-card p{font-size:10px;line-height:1.4}
+ .dashboard-middle,.dashboard-bottom{gap:10px}
+ .dashboard-card{padding:13px}
+ .dashboard-card h2{font-size:15px}
+ .section-heading{align-items:flex-start}
+ .section-heading p{font-size:10px;line-height:1.4}
+ .peak-label{font-size:9px;padding:6px 8px}
+ .sales-card{gap:13px}
+ .sales-chart{height:190px;gap:4px;padding-top:12px}
+ .chart-column{gap:5px}
+ .chart-value{font-size:8px;white-space:normal;text-align:center;line-height:1.25}
+ .chart-label{font-size:9px}
+ .dashboard-side{grid-template-columns:1fr;gap:10px}
+ .payment-list{gap:11px}
+ .payment-label{font-size:11px}
+ .payment-label strong{font-size:9px}
+ .stock-item{font-size:11px;padding:9px}
+ .stock-item strong{font-size:10px}
+ .top-menu-grid{grid-template-columns:1fr 1fr;gap:7px}
+ .top-menu-item{gap:7px;padding:7px}
+ .top-menu-item img{width:45px;height:42px}
+ .top-menu-item strong{font-size:10px;line-height:1.35}
+ .top-menu-item p{font-size:9px;line-height:1.4}
+ .recent-item{align-items:flex-start;padding:11px 0;gap:8px}
+ .recent-item strong{font-size:10px}
+ .recent-item p{font-size:9px;line-height:1.4}
+ .recent-item>b{font-size:10px}
+}
+@media(max-width:360px){
+ .dashboard-main{padding-left:9px;padding-right:9px}
+ .kpi-card{padding:9px}
+ .kpi-value{font-size:13px}
+ .top-menu-grid{grid-template-columns:1fr}
+}
+
+/* Mobile layout follows the supplied Kopi Sore dashboard reference. */
+.dashboard-mobile{display:none}
+@media(max-width:760px){
+ .dashboard-desktop-view{display:none}
+ .dashboard-mobile{display:block;min-height:100vh;padding-bottom:82px;background:#fcf9f4;color:#1c1c19;font-family:"Work Sans",sans-serif}
+ .dashboard-mobile *{box-sizing:border-box}
+ .dashboard-mobile-header{position:sticky;top:0;z-index:15;display:flex;flex-direction:column;gap:12px;padding:10px 16px 11px;background:#fcf9f4;border-bottom:1px solid #dfc0b9}
+ .dashboard-mobile-heading{display:flex;align-items:center;gap:10px;min-width:0}
+ .dashboard-mobile-icon{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border-radius:8px;background:#932c17;color:#fff}
+ .dashboard-mobile-icon .material-symbols-outlined{font-size:20px}
+ .dashboard-mobile-title{min-width:0;flex:1}
+ .dashboard-mobile-title h1{margin:0;font:600 16px/1.3 "Sora",sans-serif;letter-spacing:-.2px}
+ .dashboard-mobile-title p{margin:3px 0 0;color:#58423d;font-size:11px;line-height:1.35}
+ .dashboard-mobile-live{display:flex;align-items:center;gap:5px;padding:6px 9px;border-radius:99px;background:#f6f3ee;font-size:10px;font-weight:600}
+ .dashboard-mobile-live i{width:7px;height:7px;border-radius:50%;background:#1f6e43}
+ .dashboard-mobile-period{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:99px;background:#f6f3ee}
+ .dashboard-mobile-period button{min-width:0;padding:7px 5px;border:0;border-radius:99px;background:transparent;color:#58423d;font:600 11px "Work Sans",sans-serif}
+ .dashboard-mobile-period button.active{background:#932c17;color:#fff}
+ .dashboard-mobile-main{display:flex;flex-direction:column;gap:12px;padding:14px 14px 24px}
+ .dashboard-mobile-revenue{display:flex;flex-direction:column;gap:5px;padding:16px;border-radius:12px;background:#932c17;color:#fff;box-shadow:0 2px 5px #0000000b}
+ .dashboard-mobile-revenue>span{color:#ffe2dc;font-size:11px;font-weight:600}
+ .dashboard-mobile-revenue>strong{font:700 clamp(25px,7.2vw,30px)/1.2 "IBM Plex Mono",monospace;letter-spacing:-.6px;font-variant-numeric:tabular-nums}
+ .dashboard-mobile-revenue>p{margin:0;color:#ffe2dc;font-size:11px}
+ .dashboard-mobile-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .dashboard-mobile-kpis article{display:flex;flex-direction:column;gap:5px;min-width:0;padding:12px;border:1px solid #dfc0b9;border-radius:12px;background:#fff}
+ .dashboard-mobile-kpis span{color:#58423d;font-size:11px;font-weight:600}
+ .dashboard-mobile-kpis strong{overflow-wrap:anywhere;font:600 clamp(14px,4.1vw,18px)/1.35 "IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+ .dashboard-mobile-card{display:flex;flex-direction:column;gap:11px;min-width:0;padding:14px;border:1px solid #dfc0b9;border-radius:12px;background:#fff}
+ .dashboard-mobile-card h2{margin:0;font:600 15px/1.35 "Sora",sans-serif}
+ .dashboard-mobile-card-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+ .dashboard-mobile-card-heading>span{color:#932c17;font-size:10px;font-weight:600;white-space:nowrap}
+ .dashboard-mobile-chart{height:142px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:end;gap:8px;padding:8px 0 0;border-bottom:1px solid #dfc0b9}
+ .dashboard-mobile-bar-column{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
+ .dashboard-mobile-bar{width:min(100%,28px);min-height:5px;border-radius:5px 5px 0 0;background:#fea047}
+ .dashboard-mobile-bar.highlight{background:#932c17}
+ .dashboard-mobile-bar-column>span{padding-bottom:6px;color:#58423d;font-size:10px;font-weight:600}
+ .dashboard-mobile-warning{padding:4px 8px;border-radius:99px;background:#ffdad6;color:#93000a!important}
+ .dashboard-mobile-stock{gap:10px}
+ .dashboard-mobile-stock-row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;line-height:1.4}
+ .dashboard-mobile-stock-row strong{color:#ba1a1a;font:500 11px "IBM Plex Mono",monospace;white-space:nowrap}
+ .dashboard-mobile-menu-list{display:flex;flex-direction:column;gap:8px}
+ .dashboard-mobile-menu-item{display:flex;align-items:center;gap:10px;min-width:0;padding:7px;border-radius:8px;background:#f6f3ee}
+ .dashboard-mobile-menu-item img{width:44px;height:40px;flex:0 0 44px;border-radius:5px;object-fit:cover}
+ .dashboard-mobile-menu-item div{display:flex;flex-direction:column;gap:4px;min-width:0}
+ .dashboard-mobile-menu-item strong{overflow:hidden;color:#1c1c19;font-size:12px;font-weight:600;text-overflow:ellipsis;white-space:nowrap}
+ .dashboard-mobile-menu-item span{color:#932c17;font:500 11px "IBM Plex Mono",monospace}
+}
+@media(max-width:360px){
+ .dashboard-mobile-main{padding-left:10px;padding-right:10px;gap:10px}
+ .dashboard-mobile-header{padding-left:12px;padding-right:12px}
+ .dashboard-mobile-title h1{font-size:15px}
+ .dashboard-mobile-chart{gap:4px}
+ .dashboard-mobile-stock-row{font-size:11px}
+}
+
+/* Dashboard date range and revised financial summary */
+.dashboard-date-filter{display:flex;align-items:flex-end;gap:9px;padding:8px 10px;border:1px solid var(--dash-border);border-radius:12px;background:#fff}
+.dashboard-date-filter label,.dashboard-mobile-date-filter label{display:flex;flex-direction:column;gap:4px;min-width:0}
+.dashboard-date-filter label span,.dashboard-mobile-date-filter label span{color:var(--dash-muted);font-size:10px;font-weight:600}
+.dashboard-date-filter input,.dashboard-mobile-date-filter input{width:142px;min-width:0;border:0;outline:0;background:transparent;color:var(--dash-text);font:600 12px "Work Sans",sans-serif}
+.date-range-separator{padding-bottom:3px;color:var(--dash-muted)}
+.tone-error{color:#ba1a1a}
+.progress-fill.success{background:#1f6e43}.progress-fill.accent{background:#d9822b}
+.dashboard-bottom-single{grid-template-columns:minmax(0,1fr)}
+.dashboard-bottom-single .recent-card{width:100%}
+.dashboard-mobile-date-filter{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding:9px 11px;border:1px solid #dfc0b9;border-radius:11px;background:#fff}
+.dashboard-mobile-date-filter label{flex:1}
+.dashboard-mobile-date-filter input{width:100%;font-size:11px}
+.dashboard-mobile-date-filter>span{padding-bottom:3px;color:#58423d}
+.dashboard-mobile-kpis .mobile-net-card{grid-column:1/-1;background:#f6f3ee}
+.dashboard-mobile-kpis .mobile-net-card strong{color:#1f6e43}
+.dashboard-mobile-payment{gap:12px}
+.mobile-payment-row{display:flex;flex-direction:column;gap:6px}
+.mobile-payment-row>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px}
+.mobile-payment-row strong{font:500 10px "IBM Plex Mono",monospace;white-space:nowrap}
+.mobile-payment-track{height:7px;overflow:hidden;border-radius:99px;background:#f0ede9}
+.mobile-payment-track i{display:block;height:100%;border-radius:99px;background:#932c17}
+.mobile-payment-row:nth-of-type(3) .mobile-payment-track i{background:#8f4e00}
+.mobile-payment-row:nth-of-type(4) .mobile-payment-track i{background:#005869}
+.mobile-payment-row:nth-of-type(5) .mobile-payment-track i{background:#1f6e43}
+.mobile-payment-row:nth-of-type(6) .mobile-payment-track i{background:#d9822b}
+@media(max-width:1050px){.dashboard-date-filter input{width:125px}}
+@media(max-width:760px){
+ .dashboard-mobile-header{gap:10px}
+ .dashboard-mobile-date-filter{width:100%}
+ .dashboard-mobile-date-filter input{font-size:10px}
+ .dashboard-mobile-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dashboard-mobile-kpis article{min-height:76px}
+ .dashboard-mobile-kpis strong{font-size:clamp(12px,3.5vw,16px)}
+ .dashboard-mobile-recent .recent-item{padding:11px 0}
+}
+
+/* Keep the low-stock panel horizontally aligned with recent transactions on desktop. */
+.dashboard-bottom-aligned{grid-template-columns:minmax(0,7fr) minmax(260px,5fr);align-items:stretch}
+.dashboard-bottom-aligned>.dashboard-card{height:100%}
+@media(max-width:760px){
+ .dashboard-bottom-aligned{grid-template-columns:minmax(0,1fr)}
+}
+
+/* Refined date-range controls for desktop and mobile. */
+.dashboard-date-filter{display:flex;flex-direction:column;align-items:stretch;gap:9px;padding:11px 13px;border:1px solid #eadbd5;border-radius:13px;background:#fff;box-shadow:0 2px 8px #54271908}
+.dashboard-date-filter-title,.dashboard-mobile-date-title{display:flex;align-items:center;gap:6px;color:#6f5148;font-size:11px;font-weight:700;letter-spacing:.02em}
+.dashboard-date-filter-title .material-symbols-outlined,.dashboard-mobile-date-title .material-symbols-outlined{font-size:17px;color:#932c17}
+.dashboard-date-fields{display:flex;align-items:flex-end;gap:9px}
+.dashboard-date-filter .dashboard-date-field{display:flex;flex:1;flex-direction:column;gap:5px;min-width:0}
+.dashboard-date-filter .dashboard-date-field>span,.dashboard-mobile-date-filter label>span{color:#927b73;font-size:9px;font-weight:700;letter-spacing:.08em}
+.dashboard-date-input-wrap,.dashboard-mobile-date-input{display:flex;align-items:center;gap:7px;min-width:0;padding:0 9px;border:1px solid #eadbd5;border-radius:9px;background:#fcfaf8;transition:border-color .18s ease,box-shadow .18s ease,background .18s ease}
+.dashboard-date-input-wrap:focus-within,.dashboard-mobile-date-input:focus-within{border-color:#932c17;background:#fff;box-shadow:0 0 0 3px #932c1714}
+.dashboard-date-input-wrap>.material-symbols-outlined,.dashboard-mobile-date-input>.material-symbols-outlined{flex:0 0 auto;color:#a15a49;font-size:17px}
+.dashboard-date-filter input,.dashboard-mobile-date-filter input{width:100%;min-width:0;height:37px;padding:0;border:0;outline:0;background:transparent;color:#30231f;font:600 11px "Work Sans",sans-serif;font-variant-numeric:tabular-nums;cursor:pointer;color-scheme:light}
+.dashboard-date-filter input::-webkit-calendar-picker-indicator,.dashboard-mobile-date-filter input::-webkit-calendar-picker-indicator{width:16px;height:16px;margin-left:3px;opacity:.72;cursor:pointer}
+.date-range-separator{padding:0 0 11px;color:#a18c84;font-size:10px;font-weight:600}
+.dashboard-mobile-date-filter{display:flex;flex-direction:column;align-items:stretch;gap:9px;padding:11px 12px;border:1px solid #eadbd5;border-radius:12px;background:#fff;box-shadow:0 2px 8px #54271908}
+.dashboard-mobile-date-fields{display:flex;align-items:flex-end;gap:7px}
+.dashboard-mobile-date-fields label{display:flex;flex:1;flex-direction:column;gap:5px;min-width:0}
+.dashboard-mobile-date-input{gap:5px;padding:0 7px}
+.dashboard-mobile-date-filter input{height:38px;font-size:11px}
+.dashboard-mobile-date-to{padding-bottom:12px;color:#a18c84;font-size:10px;font-weight:600}
+@media(max-width:1050px){.dashboard-date-filter{padding:10px}.dashboard-date-filter input{width:100%}}
+@media(max-width:760px){
+ .dashboard-mobile-date-filter{width:100%;padding:10px 11px;gap:8px}
+ .dashboard-mobile-date-fields{gap:6px}
+ .dashboard-mobile-date-filter label>span{font-size:8px}
+ .dashboard-mobile-date-input{gap:4px;padding:0 6px}
+ .dashboard-mobile-date-input>.material-symbols-outlined{font-size:15px}
+ .dashboard-mobile-date-filter input{height:38px;font-size:10px}
+ .dashboard-mobile-date-to{font-size:9px;padding-bottom:12px}
+}
+@media(max-width:360px){
+ .dashboard-mobile-date-fields{gap:4px}
+ .dashboard-mobile-date-input{padding:0 4px}
+ .dashboard-mobile-date-filter input{font-size:9px}
+}
+
+/* Single-control date range picker with an in-page calendar. */
+.date-range-picker{position:relative;z-index:20;min-width:255px}
+.date-range-trigger{display:flex;align-items:center;gap:9px;width:100%;min-height:39px;padding:0 10px;border:1px solid #eadbd5;border-radius:9px;background:#fcfaf8;color:#30231f;text-align:left;cursor:pointer;transition:border-color .18s,box-shadow .18s}
+.date-range-trigger:hover,.date-range-trigger:focus-visible{border-color:#932c17;outline:0;box-shadow:0 0 0 3px #932c1714}
+.date-range-trigger>.material-symbols-outlined{color:#a15a49;font-size:18px;flex:0 0 auto}
+.date-range-trigger-value{flex:1;min-width:0;font:600 11px "Work Sans",sans-serif;white-space:nowrap}
+.date-range-trigger-value span{padding:0 3px;color:#a18c84}
+.date-range-chevron{font-size:18px!important;color:#927b73!important}
+.date-range-popover{position:absolute;top:calc(100% + 8px);right:0;width:292px;padding:13px;border:1px solid #eadbd5;border-radius:13px;background:#fff;box-shadow:0 12px 32px #32180f20;z-index:100}
+.date-range-calendar-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;color:#30231f}
+.date-range-calendar-head strong{font:700 13px "Work Sans",sans-serif;text-transform:capitalize}
+.date-range-calendar-head button{display:grid;place-items:center;width:29px;height:29px;border:0;border-radius:8px;background:#f8f3ef;color:#754437;cursor:pointer}
+.date-range-weekdays,.date-range-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+.date-range-weekdays{margin-bottom:5px;color:#9b8880;font:700 10px "Work Sans",sans-serif}
+.date-range-days button{height:32px;border:0;border-radius:8px;background:transparent;color:#44332e;font:500 11px "Work Sans",sans-serif;cursor:pointer}
+.date-range-days button:hover{background:#f4e7e1}
+.date-range-days button.outside-month{color:#c7bbb5}
+.date-range-days button.in-range{background:#f8e9e3;color:#7d2a18;border-radius:0}
+.date-range-days button.selected{background:#932c17;color:#fff;border-radius:8px;font-weight:700}
+.date-range-hint{margin-top:10px;padding-top:9px;border-top:1px solid #f0e7e2;color:#927b73;font:500 10px "Work Sans",sans-serif;text-align:center}
+.dashboard-mobile-date-filter.date-range-picker{width:100%;min-width:0}
+.dashboard-mobile-date-filter .date-range-trigger{min-height:42px}
+.dashboard-mobile-date-filter .date-range-trigger-value{font-size:11px}
+@media(max-width:700px){.date-range-popover{left:0;right:auto;width:min(292px,calc(100vw - 48px))}}
