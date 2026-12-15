@@ -1,3 +1,3 @@
-import MasterDataManager from "../../components/layout/MasterDataManager";
+import UserManager from "../../components/users/UserManager";
 export const metadata = { title: "Pengguna & Hak Akses | Partea POS" };
-export default function Page(){ return <MasterDataManager type="users" />; }
+export default function Page(){ return <UserManager />; }

@@ -1,18 +1,21 @@
-
 import "./globals.css";
-import AppSidebar from "../components/layout/AppSidebar";
-import MobileAccountStatus from "../components/layout/MobileAccountStatus";
+import AppShell from "../components/layout/AppShell";
 
 export const metadata = {
-  title: "Partea | Kasir",
-  description: "Aplikasi Point of Sale Partea",
-  applicationName: "Partea POS",
+  title: {
+    default: "Kopi Sore | Point of Sale",
+    template: "%s | Kopi Sore POS",
+  },
+  description: "Sistem kasir dan operasional outlet Kopi Sore.",
+  applicationName: "Kopi Sore POS",
 };
 
 export default function RootLayout({ children }) {
   return (
     <html lang="id">
-      <body><div className="app-layout"><AppSidebar /><MobileAccountStatus /><div className="app-content">{children}</div></div></body>
+      <body>
+        <AppShell>{children}</AppShell>
+      </body>
     </html>
   );
 }

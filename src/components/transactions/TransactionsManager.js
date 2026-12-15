@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useSync } from "../../lib/useSync";
+
+import DateRangePicker from "./DateRangePicker";
 
 const STORAGE_KEY = "partea-pos-transactions-v1";
 const money = (value) => `Rp ${Number(value || 0).toLocaleString("id-ID")}`;
@@ -14,6 +17,7 @@ const displayDateTime = (value) => new Date(value).toLocaleString("id-ID", { day
 export default function TransactionsManager() {
   const [transactions, setTransactions] = useState([]);
   const [ready, setReady] = useState(false);
+  useSync("transactions", transactions, setTransactions);
   const [query, setQuery] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -67,7 +71,7 @@ export default function TransactionsManager() {
           <div className="transactions-presets" aria-label="Filter rentang tanggal">
             {[{ value: "all", label: "Semua Tanggal" }, { value: "today", label: "Hari Ini" }, { value: "yesterday", label: "Kemarin" }, { value: "week", label: "7 Hari Terakhir" }].map((item) => <button type="button" key={item.value} onClick={() => applyPreset(item.value)} className={preset === item.value ? "selected" : ""}>{item.label}</button>)}
           </div>
-          <div className="transactions-date-fields"><label><span>Dari</span><input type="date" value={from} onChange={(event) => { setFrom(event.target.value); setPreset(""); }} /></label><label><span>Sampai</span><input type="date" value={to} onChange={(event) => { setTo(event.target.value); setPreset(""); }} /></label></div>
+          <DateRangePicker from={from} to={to} onChange={(start, end) => { setFrom(start); setTo(end); setPreset(start ? "" : "all"); }} />
         </section>
 
         <section className="transactions-kpis">

@@ -1,5 +1,10 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { api, useSync } from "../../lib/useSync";
+import { apiFetch } from "../../lib/api";
+import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
+import { SortableContext, arrayMove, rectSortingStrategy, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
+import SortableCard from "./SortableCard";
 const seed = [
   {
     id: 1,
@@ -89,11 +94,12 @@ const blank = {
   cost: "10000",
   img: seed[0].img,
   outlets: ["Outlet Pusat"],
+  recipe: [],
 };
 export default function MenuManager() {
   const [outlets, setOutlets] = useState(defaultOutlets),
     [categories, setCategories] = useState(cats.slice(1)),
-    [menus, setMenus] = useState(seed),
+    [menus, setMenus] = useState([]),
     [category, setCategory] = useState("Semua"),
     [selectedOutlet, setSelectedOutlet] = useState("Semua Outlet"),
     [query, setQuery] = useState(""),
@@ -103,21 +109,16 @@ export default function MenuManager() {
     [form, setForm] = useState(blank),
     [notice, setNotice] = useState(""),
     [ready, setReady] = useState(false);
+  const [stock, setStock] = useState([]);
+  const [units, setUnits] = useState([]);
+  const [refreshing, setRefreshing] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  useSync("menus", menus, setMenus);
   useEffect(() => {
-    try {
-      const saved = JSON.parse(
-        localStorage.getItem("partea-master-outlets-v1") || "[]",
-      );
-      if (saved.length) setOutlets(saved.map((o) => o.name));
-      const savedCats = JSON.parse(
-        localStorage.getItem("partea-master-categories-v1") || "[]",
-      );
-      if (savedCats.length) setCategories(savedCats.map((c) => c.name));
-      const storedMenus = JSON.parse(
-        localStorage.getItem("partea-pos-products-v1") || "null",
-      );
-      if (storedMenus) setMenus(storedMenus);
-    } catch {}
+    api("outlets").then(({ data }) => setOutlets(data.map((o) => o.name))).catch(() => {});
+    api("categories").then(({ data }) => setCategories(data.map((c) => c.name))).catch(() => {});
+    api("inventory").then(({ data }) => setStock(data)).catch(() => {});
+    api("units").then(({ data }) => setUnits(data)).catch(() => {});
     setReady(true);
   }, []);
   useEffect(() => {
@@ -127,6 +128,19 @@ export default function MenuManager() {
       } catch {}
     }
   }, [menus, ready]);
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+  function handleDragEnd({ active, over }) {
+    if (!over || active.id === over.id) return;
+    const from = menus.findIndex((m) => m.id === active.id);
+    const to = menus.findIndex((m) => m.id === over.id);
+    const next = arrayMove(menus, from, to);
+    setMenus(next);
+    api("menu-order", "PUT", { ids: next.map((m) => m.id) })
+      .catch((e) => setNotice(`Urutan belum tersimpan: ${e.message}`));
+  }
   const filtered = useMemo(
     () =>
       menus.filter(
@@ -146,7 +160,7 @@ export default function MenuManager() {
     );
   function openAdd() {
     setEditing(null);
-    setForm(blank);
+    setForm({ ...blank, category: categories[0] || "", outlets: outlets.slice(0, 1) });
     setModal("form");
   }
   function openEdit() {
@@ -158,10 +172,73 @@ export default function MenuManager() {
       category: m.category,
       price: String(m.price),
       cost: String(m.cost),
-      img: m.img,
+      recipe: m.recipe || [],
+      img: m.img || seed[0].img,
       outlets: m.outlets || ["Outlet Pusat"],
     });
     setModal("form");
+  }
+  // Satuan turunan: factor = isi dalam satuan induk (1 gr = 0.001 kg)
+  const calc = (row, items = stock, list = units) => {
+    const item = items.find((s) => String(s.id) === String(row.inventory_id));
+    if (!item) return null;
+    const unitOf = (symbol) => list.find((u) => u.symbol === symbol);
+    const rootOf = (symbol) => unitOf(symbol)?.base_unit_id ?? unitOf(symbol)?.id ?? symbol;
+    if (row.unit !== item.unit && rootOf(row.unit) !== rootOf(item.unit)) return null;
+    const factorOf = (symbol) => Number(unitOf(symbol)?.factor) || 1;
+    return (Number(row.qty) || 0) * (factorOf(row.unit) / factorOf(item.unit)) * (Number(item.price) || 0);
+  };
+  const rootOf = (symbol) => {
+    const u = units.find((x) => x.symbol === symbol);
+    return u?.base_unit_id ?? u?.id ?? symbol;
+  };
+  const stockOf = (row) => stock.find((s) => String(s.id) === String(row.inventory_id));
+  const lineCost = (row) => calc(row) ?? 0;
+  const recipe = form.recipe || [];
+  const recipeCost = Math.round(recipe.reduce((sum, row) => sum + lineCost(row), 0));
+  const setRecipe = (rows) => setForm((v) => ({ ...v, recipe: rows }));
+  const setLine = (i, patch) => setRecipe(recipe.map((r, n) => (n === i ? { ...r, ...patch } : r)));
+  async function refreshCost() {
+    setRefreshing(true);
+    try {
+      const [inv, unit] = await Promise.all([api("inventory"), api("units")]);
+      setStock(inv.data);
+      setUnits(unit.data);
+      let changed = 0;
+      let skipped = 0;
+      const costs = new Map();
+      menus.forEach((m) => {
+        if (!m.recipe?.length) return;
+        const lines = m.recipe.map((r) => calc(r, inv.data, unit.data));
+        if (lines.includes(null)) return skipped++;
+        const cost = Math.round(lines.reduce((a, b) => a + b, 0));
+        if (cost !== Number(m.cost)) {
+          costs.set(m.id, cost);
+          changed++;
+        }
+      });
+      if (changed) setMenus((v) => v.map((m) => (costs.has(m.id) ? { ...m, cost: costs.get(m.id) } : m)));
+      setNotice(
+        (changed ? `Modal ${changed} menu diperbarui.` : "Tidak ada perubahan modal.") +
+          (skipped ? ` ${skipped} menu dilewati, periksa bahan atau satuannya.` : ""),
+      );
+    } catch (e) {
+      setNotice(`Gagal memperbarui: ${e.message}`);
+    } finally {
+      setRefreshing(false);
+    }
+  }
+  async function uploadMenuImage(file) {
+    if (!file) return;
+    setUploadingImage(true);
+    try {
+      const body = new FormData(); body.append("image", file);
+      const result = await apiFetch("/sync/menu-image", { method: "POST", body });
+      setForm((old) => ({ ...old, img: result.path }));
+      setNotice("Foto produk berhasil diunggah ke penyimpanan publik.");
+    } catch (error) {
+      setNotice(`Gagal mengunggah foto: ${error.message}`);
+    } finally { setUploadingImage(false); }
   }
   function save(e) {
     e.preventDefault();
@@ -169,11 +246,15 @@ export default function MenuManager() {
       name: form.name.trim(),
       category: form.category,
       price: Number(form.price),
-      cost: Number(form.cost),
+      cost: recipe.length ? recipeCost : Number(form.cost),
+      recipe: recipe.map((r) => ({ inventory_id: Number(r.inventory_id), qty: Number(r.qty), unit: r.unit })),
       img: form.img,
       outlets: form.outlets || [],
     };
     if (!data.name) return;
+    if (recipe.some((r) => !stockOf(r) || !(Number(r.qty) > 0)))
+      return setNotice("Lengkapi bahan dan jumlahnya, atau hapus baris bahan.");
+    if (!data.outlets.length) return setNotice("Pilih minimal satu outlet.");
     if (editing)
       setMenus((v) => v.map((m) => (m.id === editing ? { ...m, ...data } : m)));
     else setMenus((v) => [{ id: Date.now(), ...data, active: true }, ...v]);
@@ -219,6 +300,10 @@ export default function MenuManager() {
               placeholder="Cari menu..."
             />
           </label>
+          <button type="button" className="menu-cancel" onClick={refreshCost} disabled={refreshing} title="Hitung ulang modal dari harga inventaris terbaru">
+            <span className="material-symbols-outlined">refresh</span>
+            {refreshing ? "Memuat..." : "Refresh Modal"}
+          </button>
           <button className="menu-primary" onClick={openAdd}>
             <span className="material-symbols-outlined">add</span>
             <span className="menu-add-label">Tambah</span>
@@ -267,10 +352,14 @@ export default function MenuManager() {
           <small>{filtered.length} menu terdaftar</small>
         </label>
       </section>
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+      <SortableContext items={filtered.map((m) => m.id)} strategy={rectSortingStrategy}>
       <section className="menu-grid">
         {filtered.map((m) => (
-          <article
+          <SortableCard
             key={m.id}
+            id={m.id}
+            name={m.name}
             className={`menu-card ${selected.includes(m.id) ? "selected" : ""}`}
           >
             <label className="menu-card-check">
@@ -282,7 +371,7 @@ export default function MenuManager() {
               />
             </label>
             <div className="menu-card-image">
-              <img src={m.img} alt={m.name} />
+              <img src={m.img || seed[0].img} alt={m.name} />
               <span
                 className={`menu-availability ${m.active ? "available" : "soldout"}`}
               >
@@ -318,7 +407,7 @@ export default function MenuManager() {
                 </button>
               </div>
             </div>
-          </article>
+          </SortableCard>
         ))}
         {!filtered.length && (
           <div className="menu-empty">
@@ -328,11 +417,13 @@ export default function MenuManager() {
           </div>
         )}
       </section>
+      </SortableContext>
+      </DndContext>
       <footer className="menu-footer">
         <span>
           Menampilkan {filtered.length} dari {menus.length} menu
         </span>
-        <span>Data contoh · belum terhubung database</span>
+        <span>Tersimpan di database</span>
       </footer>
       {selected.length > 0 && (
         <div className="menu-dynamic-island">
@@ -370,7 +461,7 @@ export default function MenuManager() {
             if (e.target === e.currentTarget) setModal(null);
           }}
         >
-          <form className="menu-modal" onSubmit={save}>
+          <form className="menu-modal" onSubmit={save} style={{ maxHeight: "90vh", overflowY: "auto" }}>
             <div className="menu-modal-heading">
               <div>
                 <span className="material-symbols-outlined">
@@ -414,6 +505,41 @@ export default function MenuManager() {
                 </label>
               ))}
             </fieldset>
+            <fieldset className="menu-outlet-field" style={{ display: "block" }}>
+              <legend>Bahan per porsi</legend>
+              {recipe.map((row, i) => {
+                const item = stockOf(row);
+                return (
+                  <div key={i} style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginBottom: 12 }}>
+                    <select
+                      required
+                      aria-label="Bahan"
+                      style={{ flex: "1 1 100%", padding: 10 }}
+                      value={row.inventory_id}
+                      onChange={(e) => setLine(i, { inventory_id: e.target.value, unit: stock.find((s) => String(s.id) === e.target.value)?.unit || "" })}
+                    >
+                      <option value="">Pilih bahan</option>
+                      {stock.map((s) => (
+                        <option key={s.id} value={s.id}>{s.name} ({s.outlet}) - {rp(s.price || 0)}/{s.unit}</option>
+                      ))}
+                    </select>
+                    <input required type="number" min="0" step="any" aria-label="Jumlah" placeholder="Jumlah" style={{ width: 90, padding: 10 }} value={row.qty} onChange={(e) => setLine(i, { qty: e.target.value })} />
+                    <select aria-label="Satuan" style={{ padding: 10 }} value={row.unit} onChange={(e) => setLine(i, { unit: e.target.value })}>
+                      {item && [...new Set([item.unit, ...units.filter((u) => rootOf(u.symbol) === rootOf(item.unit)).map((u) => u.symbol)])].map((u) => (
+                        <option key={u}>{u}</option>
+                      ))}
+                    </select>
+                    <strong style={{ marginLeft: "auto" }}>{rp(lineCost(row))}</strong>
+                    <button type="button" aria-label="Hapus bahan" onClick={() => setRecipe(recipe.filter((_, n) => n !== i))}>
+                      <span className="material-symbols-outlined">delete</span>
+                    </button>
+                  </div>
+                );
+              })}
+              <button type="button" className="menu-cancel" onClick={() => setRecipe([...recipe, { inventory_id: "", qty: "", unit: "" }])}>
+                + Tambah bahan
+              </button>
+            </fieldset>
             <div className="menu-form-grid">
               <label className="menu-field">
                 Kategori
@@ -429,17 +555,10 @@ export default function MenuManager() {
                 </select>
               </label>
               <label className="menu-field">
-                Foto Produk
-                <select
-                  value={form.img}
-                  onChange={(e) => setForm({ ...form, img: e.target.value })}
-                >
-                  {seed.map((m) => (
-                    <option key={m.id} value={m.img}>
-                      {m.name}
-                    </option>
-                  ))}
-                </select>
+                Foto Produk (Publik)
+                <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => uploadMenuImage(e.target.files?.[0])} disabled={uploadingImage} />
+                <small>{uploadingImage ? "Mengunggah foto..." : "JPG, PNG, atau WEBP. Maksimal 5 MB. Foto disimpan di storage/app/public/products."}</small>
+                {form.img && <img src={form.img.startsWith("http") ? form.img : `${process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, "") || "http://127.0.0.1:8000"}/storage/${form.img.replace(/^\//, "")}`} alt="Pratinjau produk" style={{ width: 84, height: 72, objectFit: "cover", borderRadius: 10 }} />}
               </label>
               <label className="menu-field">
                 Harga Jual (Rp)
@@ -458,8 +577,9 @@ export default function MenuManager() {
                   required
                   type="number"
                   min="0"
-                  step="500"
-                  value={form.cost}
+                  step="any"
+                  readOnly={recipe.length > 0}
+                  value={recipe.length ? recipeCost : form.cost}
                   onChange={(e) => setForm({ ...form, cost: e.target.value })}
                 />
               </label>

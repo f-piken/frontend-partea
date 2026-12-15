@@ -1,27 +1,45 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { api, currentUser } from "../../lib/useSync";
 import Header from "../../components/pos/Header";
 import ProductCatalog from "../../components/pos/ProductCatalog";
 import CartPanel from "../../components/pos/CartPanel";
 import ReceiptModal from "../../components/pos/ReceiptModal";
 import ConfirmTransactionModal from "../../components/pos/ConfirmTransactionModal";
 import MobileCheckout from "../../components/pos/MobileCheckout";
-import { products, categories } from "../../data/products";
 import { calculateCart, filterProducts } from "../../lib/products";
 
 export default function PosPage() {
   const [search, setSearch] = useState("");
-  const [activeOutlet, setActiveOutlet] = useState("Outlet Pusat");
+  const [activeOutlet, setActiveOutlet] = useState("");
   const [outlets, setOutlets] = useState(["Outlet Pusat", "Outlet Surabaya"]);
   const [managedProducts, setManagedProducts] = useState(null);
-  useEffect(() => { try { const selected = localStorage.getItem("partea-active-outlet-v1"); if (selected) setActiveOutlet(selected); const savedOutlets = JSON.parse(localStorage.getItem("partea-master-outlets-v1") || "[]"); if (savedOutlets.length) setOutlets(savedOutlets.map(o => o.name)); const savedProducts = JSON.parse(localStorage.getItem("partea-pos-products-v1") || "null"); if (savedProducts) setManagedProducts(savedProducts); } catch {} }, []);
+  useEffect(() => {
+    try { const selected = localStorage.getItem("partea-active-outlet-v1"); if (selected) setActiveOutlet(selected); const savedOutlets = JSON.parse(localStorage.getItem("partea-master-outlets-v1") || "[]"); if (savedOutlets.length) setOutlets(savedOutlets.map(o => o.name)); } catch {}
+    const handleOutletChange = (event) => { if (event.detail?.outlet) { setActiveOutlet(event.detail.outlet); setCart([]); } };
+    window.addEventListener("partea:outlet-change", handleOutletChange);
+    return () => window.removeEventListener("partea:outlet-change", handleOutletChange);
+  }, []);
+  useEffect(() => {
+    api("menus")
+      .then(({ data }) => setManagedProducts(data.filter((m) => m.active)))
+      .catch((e) => alert(`Gagal memuat menu: ${e.message}`));
+    api("categories").then(({ data }) => setCategories(["Semua", ...data.map((c) => c.name)])).catch(() => {});
+    api("outlets").then(({ data }) => setOutlets(data.map((o) => o.name))).catch(() => {});
+  }, []);
+  const [categories, setCategories] = useState(["Semua"]);
+  const [user, setUser] = useState(null);
+  const locked = user && user.outlet !== "Semua Outlet";
+  useEffect(() => {
+    const u = currentUser();
+    if (!u) { window.location.href = "/login"; return; }
+    setUser(u);
+    if (u.outlet !== "Semua Outlet") setActiveOutlet(u.outlet);
+    else { const selected = localStorage.getItem("partea-active-outlet-v1"); if (selected) setActiveOutlet(selected); }
+  }, []);
   const [activeCategory, setActiveCategory] = useState("Semua");
-  const [cart, setCart] = useState([
-    { ...products.find((product) => product.id === 1), qty: 2 },
-    { ...products.find((product) => product.id === 3), qty: 1 },
-    { ...products.find((product) => product.id === 2), qty: 1 },
-  ]);
+  const [cart, setCart] = useState([]);
   const [orderType, setOrderType] = useState("Dine-in");
   const [paymentMethod, setPaymentMethod] = useState("Tunai");
   const [cashTendered, setCashTendered] = useState("exact");
@@ -33,7 +51,7 @@ export default function PosPage() {
   const [mobileCartOpen, setMobileCartOpen] = useState(false);
 
   const visibleProducts = useMemo(
-    () => { const source = managedProducts ? managedProducts.map(m => ({ ...m, badge: "" })) : products; const outletProducts = source.filter(p => (p.outlets || ["Outlet Pusat"]).includes(activeOutlet)); return filterProducts(outletProducts, activeCategory, search); },
+    () => { const source = (managedProducts || []).map(m => ({ ...m, badge: "", img: m.img || "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=700&q=85" })); const outletProducts = source.filter(p => (p.outlets || ["Outlet Pusat"]).includes(activeOutlet)); return filterProducts(outletProducts, activeCategory, search); },
     [activeCategory, search, managedProducts, activeOutlet]
   );
 
@@ -84,18 +102,22 @@ export default function PosPage() {
   }
 
   function confirmPayment() {
+    if (!activeOutlet || activeOutlet === "Semua Outlet") {
+      alert("Pilih outlet aktif melalui menu profil sebelum menyelesaikan transaksi.");
+      return;
+    }
     const createdAt = new Date().toISOString();
     const paidAmount = paymentMethod === "Tunai"
       ? (cashTendered === "exact" ? totals.total : Number(cashTendered || 0))
       : totals.total;
     const transaction = {
-      id: `#KS-${orderNumber}`,
+      id: `#KS-${Date.now()}`,
       outlet: activeOutlet,
       orderNumber,
       createdAt,
       date: dateKey(new Date(createdAt)),
       type: orderType,
-      cashier: "Rina",
+      cashier: user?.name,
       items: cart.map((item) => ({
         name: item.name,
         qty: item.qty,
@@ -115,6 +137,8 @@ export default function PosPage() {
     } catch (error) {
       console.error("Gagal menyimpan transaksi", error);
     }
+    api(`transactions/${encodeURIComponent(transaction.id)}`, "PUT", transaction)
+      .catch((e) => alert(`Transaksi belum tersimpan di server: ${e.message}`));
     setConfirmOpen(false);
     setReceiptOpen(true);
   }
@@ -136,7 +160,7 @@ export default function PosPage() {
         onSearchChange={setSearch}
         onShowHistory={() => setHistoryNotice((current) => !current)}
         activeOutlet={activeOutlet}
-        outlets={outlets}
+        outlets={locked ? [user.outlet] : outlets}
         onOutletChange={(value) => { setActiveOutlet(value); setCart([]); localStorage.setItem("partea-active-outlet-v1", value); }}
       />
 

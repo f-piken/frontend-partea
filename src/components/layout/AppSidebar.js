@@ -2,6 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { currentUser } from "../../lib/useSync";
+import { canOpen } from "../../lib/permissions";
+import ProfileMenu from "./ProfileMenu";
 
 const groups = [
   {
@@ -29,6 +33,7 @@ const groups = [
       { label: "Log", href: "/logs", icon: "history" },
       { label: "Outlet", href: "/outlets", icon: "store" },
       { label: "Pengguna & Hak Akses", href: "/users", icon: "manage_accounts" },
+      { label: "Role & Hak Akses", href: "/roles", icon: "admin_panel_settings" },
       { label: "Pengaturan", href: "/settings", icon: "settings" },
     ],
   },
@@ -38,7 +43,7 @@ const mobileItems = [
   { label: "Home", href: "/dashboard", icon: "home" },
   { label: "Kasir", href: "/transaction", icon: "point_of_sale" },
   { label: "Transaksi", href: "/transactions", icon: "receipt_long" },
-  { label: "Akun", href: "/account", icon: "account_circle" },
+  { label: "Pengeluaran", href: "/expenses", icon: "payments" },
 ];
 
 function SidebarLink({ item, pathname, mobile = false }) {
@@ -57,6 +62,9 @@ function SidebarLink({ item, pathname, mobile = false }) {
 
 export default function AppSidebar() {
   const pathname = usePathname();
+  const [user, setUser] = useState(null);
+  useEffect(() => setUser(currentUser()), [pathname]);
+  const allowed = (items) => items.filter((item) => canOpen(user, item.href));
 
   return (
     <>
@@ -66,24 +74,20 @@ export default function AppSidebar() {
           <span><strong>Partea</strong><small>POINT OF SALE</small></span>
         </Link>
         <nav className="app-sidebar-nav" aria-label="Navigasi utama">
-          {groups.map((group) => (
+          {groups.filter((group) => allowed(group.items).length).map((group) => (
             <section className="app-sidebar-group" key={group.title}>
               <h2 className="app-sidebar-caption">{group.title}</h2>
               <div className="app-sidebar-group-links">
-                {group.items.map((item) => <SidebarLink key={item.href} item={item} pathname={pathname} />)}
+                {allowed(group.items).map((item) => <SidebarLink key={item.href} item={item} pathname={pathname} />)}
               </div>
             </section>
           ))}
         </nav>
-        <Link href="/account" className="app-sidebar-footer">
-          <span className="app-sidebar-avatar">R</span>
-          <span><strong>Rina</strong><small>Kasir · Shift Pagi</small></span>
-          <span className="material-symbols-outlined app-sidebar-user-arrow">account_circle</span>
-        </Link>
+        <ProfileMenu />
       </aside>
 
       <nav className="app-mobile-nav" aria-label="Navigasi mobile">
-        {mobileItems.map((item) => <SidebarLink key={item.href} item={item} pathname={pathname} mobile />)}
+        {allowed(mobileItems).map((item) => <SidebarLink key={item.href} item={item} pathname={pathname} mobile />)}
       </nav>
     </>
   );

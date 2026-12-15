@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { currentUser, useSync } from "../../lib/useSync";
 
 const STORAGE_KEY = "partea-non-material-expenses-v1";
 const CATEGORIES = ["Es Batu & Air", "Kemasan & Gelas", "Kebersihan", "Listrik & Gas", "Operasional", "Lainnya"];
@@ -20,6 +21,7 @@ const dateLabel = (value) => new Intl.DateTimeFormat("id-ID", { day: "2-digit", 
 export default function ExpenseManager() {
   const [expenses, setExpenses] = useState(INITIAL_EXPENSES);
   const [ready, setReady] = useState(false);
+  useSync("expenses", expenses, setExpenses);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("Semua");
   const [selected, setSelected] = useState([]);
@@ -27,6 +29,18 @@ export default function ExpenseManager() {
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [notice, setNotice] = useState("");
+  const [user, setUser] = useState(null);
+  const [activeOutlet, setActiveOutlet] = useState("");
+
+  useEffect(() => {
+    const profile = currentUser();
+    setUser(profile);
+    const initialOutlet = profile?.outlet === "Semua Outlet" ? localStorage.getItem("partea-active-outlet-v1") || "" : profile?.outlet || "";
+    setActiveOutlet(initialOutlet);
+    const handleOutletChange = (event) => setActiveOutlet(event.detail?.outlet || "");
+    window.addEventListener("partea:outlet-change", handleOutletChange);
+    return () => window.removeEventListener("partea:outlet-change", handleOutletChange);
+  }, []);
 
   useEffect(() => {
     try {
@@ -68,11 +82,13 @@ export default function ExpenseManager() {
     event.preventDefault();
     const payload = { ...form, item: form.item.trim(), qty: form.qty.trim(), vendor: form.vendor.trim(), amount: Math.max(0, Number(form.amount) || 0) };
     if (!payload.item || !payload.qty || !payload.vendor || payload.amount <= 0) return;
+    if (!activeOutlet || activeOutlet === "Semua Outlet") { setNotice("Pilih outlet aktif melalui menu profil sebelum mencatat pengeluaran."); return; }
+    payload.outlet = activeOutlet;
     if (editingId) {
       setExpenses((items) => items.map((item) => item.id === editingId ? { ...item, ...payload } : item));
       setNotice("Pengeluaran berhasil diperbarui.");
     } else {
-      setExpenses((items) => [{ id: Date.now(), ...payload }, ...items]);
+      setExpenses((items) => [{ id: Date.now(), ...payload, cashier: user?.name || currentUser()?.name, outlet: activeOutlet }, ...items]);
       setNotice("Pengeluaran berhasil dicatat.");
     }
     setSelected([]);
@@ -106,18 +122,18 @@ export default function ExpenseManager() {
       <section className="expense-section">
         <div className="expense-toolbar"><div><h2>Riwayat Pengeluaran</h2><p>Kelola pembelian operasional seperti es batu, galon, kemasan, dan kebersihan.</p></div><label className="expense-search"><span className="material-symbols-outlined">search</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari barang atau supplier..." aria-label="Cari pengeluaran" />{query && <button type="button" onClick={() => setQuery("")} aria-label="Hapus pencarian"><span className="material-symbols-outlined">close</span></button>}</label></div>
         <div className="expense-filter-row"><div className="expense-filters" role="group" aria-label="Filter kategori">{["Semua", ...CATEGORIES].map((value) => <button key={value} type="button" onClick={() => setCategory(value)} className={category === value ? "active" : ""}>{value}</button>)}</div><span className="expense-count">{filtered.length} transaksi</span></div>
-        <div className="expense-table-wrap"><table className="expense-table"><thead><tr><th className="expense-check"><input type="checkbox" checked={allVisibleSelected} onChange={toggleVisible} aria-label="Pilih semua pengeluaran" /></th><th>Barang / Keperluan</th><th>Kategori</th><th>Jumlah</th><th>Toko / Supplier</th><th>Sumber Dana</th><th>Tanggal</th><th className="expense-amount-heading">Total Biaya</th></tr></thead><tbody>
-          {filtered.map((entry) => <tr key={entry.id} className={selected.includes(entry.id) ? "selected" : ""}><td className="expense-check"><input type="checkbox" checked={selected.includes(entry.id)} onChange={() => toggleOne(entry.id)} aria-label={`Pilih ${entry.item}`} /></td><td><strong>{entry.item}</strong></td><td><span className="expense-category-tag">{entry.category}</span></td><td>{entry.qty}</td><td className="expense-muted">{entry.vendor}</td><td>{entry.source}</td><td className="expense-muted">{dateLabel(entry.date)}</td><td className="expense-amount">{money(entry.amount)}</td></tr>)}
-          {!filtered.length && <tr><td colSpan="8" className="expense-empty"><span className="material-symbols-outlined">receipt_long</span><strong>Pengeluaran tidak ditemukan</strong><small>Coba ubah kata kunci atau kategori pencarian.</small></td></tr>}
+        <div className="expense-table-wrap"><table className="expense-table"><thead><tr><th className="expense-check"><input type="checkbox" checked={allVisibleSelected} onChange={toggleVisible} aria-label="Pilih semua pengeluaran" /></th><th>Barang / Keperluan</th><th>Kategori</th><th>Jumlah</th><th>Toko / Supplier</th><th>Sumber Dana</th><th>Petugas</th><th>Tanggal</th><th className="expense-amount-heading">Total Biaya</th></tr></thead><tbody>
+          {filtered.map((entry) => <tr key={entry.id} className={selected.includes(entry.id) ? "selected" : ""}><td className="expense-check"><input type="checkbox" checked={selected.includes(entry.id)} onChange={() => toggleOne(entry.id)} aria-label={`Pilih ${entry.item}`} /></td><td><strong>{entry.item}</strong></td><td><span className="expense-category-tag">{entry.category}</span></td><td>{entry.qty}</td><td className="expense-muted">{entry.vendor}</td><td>{entry.source}</td><td>{entry.cashier || "—"}<br /><small>{entry.outlet}</small></td><td className="expense-muted">{dateLabel(entry.date)}</td><td className="expense-amount">{money(entry.amount)}</td></tr>)}
+          {!filtered.length && <tr><td colSpan="9" className="expense-empty"><span className="material-symbols-outlined">receipt_long</span><strong>Pengeluaran tidak ditemukan</strong><small>Coba ubah kata kunci atau kategori pencarian.</small></td></tr>}
         </tbody></table></div>
-        <div className="expense-footer"><span>Menampilkan {filtered.length} dari {expenses.length} transaksi</span><span>Data disimpan di perangkat ini</span></div>
-        <div className="expense-mobile-list">{filtered.map((entry) => <article key={entry.id} className={`expense-mobile-card${selected.includes(entry.id) ? " selected" : ""}`}><input type="checkbox" checked={selected.includes(entry.id)} onChange={() => toggleOne(entry.id)} aria-label={`Pilih ${entry.item}`} /><div className="expense-mobile-content"><div className="expense-mobile-title"><strong>{entry.item}</strong><b>{money(entry.amount)}</b></div><span>{entry.category} · {entry.qty}</span><span>{entry.vendor}</span><div className="expense-mobile-meta"><small>{entry.source}</small><small>{dateLabel(entry.date)}</small></div></div></article>)}{!filtered.length && <div className="expense-mobile-empty">Belum ada pengeluaran yang cocok.</div>}</div>
+        <div className="expense-footer"><span>Menampilkan {filtered.length} dari {expenses.length} transaksi</span><span>Tersimpan di database</span></div>
+        <div className="expense-mobile-list">{filtered.map((entry) => <article key={entry.id} className={`expense-mobile-card${selected.includes(entry.id) ? " selected" : ""}`}><input type="checkbox" checked={selected.includes(entry.id)} onChange={() => toggleOne(entry.id)} aria-label={`Pilih ${entry.item}`} /><div className="expense-mobile-content"><div className="expense-mobile-title"><strong>{entry.item}</strong><b>{money(entry.amount)}</b></div><span>{entry.category} · {entry.qty}</span><span>{entry.vendor}</span><span>Petugas: {entry.cashier || "—"} · {entry.outlet}</span><div className="expense-mobile-meta"><small>{entry.source}</small><small>{dateLabel(entry.date)}</small></div></div></article>)}{!filtered.length && <div className="expense-mobile-empty">Belum ada pengeluaran yang cocok.</div>}</div>
       </section>
 
       {notice && <div className="expense-toast" role="status"><span className="material-symbols-outlined">check_circle</span>{notice}<button type="button" onClick={() => setNotice("")} aria-label="Tutup notifikasi"><span className="material-symbols-outlined">close</span></button></div>}
       {selected.length > 0 && <div className="expense-action-bar" role="region" aria-label="Aksi pengeluaran terpilih"><span><strong>{selected.length}</strong> dipilih</span><button type="button" onClick={openEdit} disabled={selected.length !== 1}><span className="material-symbols-outlined">edit</span>Edit</button><button type="button" className="danger" onClick={() => setModal("delete")}><span className="material-symbols-outlined">delete</span>Hapus</button><button type="button" className="expense-action-close" onClick={() => setSelected([])} aria-label="Batal pilih"><span className="material-symbols-outlined">close</span></button></div>}
 
-      {modal === "form" && <div className="expense-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setModal(null); }}><form className="expense-modal" onSubmit={saveExpense}><div className="expense-modal-heading"><div><span className="material-symbols-outlined">{editingId ? "edit_note" : "receipt_long"}</span><div><h3>{editingId ? "Edit Pengeluaran" : "Catat Pengeluaran Baru"}</h3><p>Isi detail biaya operasional non-bahan.</p></div></div><button type="button" onClick={() => setModal(null)} aria-label="Tutup"><span className="material-symbols-outlined">close</span></button></div>
+      {modal === "form" && <div className="expense-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setModal(null); }}><form className="expense-modal" onSubmit={saveExpense}><div className="expense-modal-heading"><div><span className="material-symbols-outlined">{editingId ? "edit_note" : "receipt_long"}</span><div><h3>{editingId ? "Edit Pengeluaran" : "Catat Pengeluaran Baru"}</h3><p>Outlet pencatatan: <strong>{activeOutlet || "Belum dipilih"}</strong></p></div></div><button type="button" onClick={() => setModal(null)} aria-label="Tutup"><span className="material-symbols-outlined">close</span></button></div>
         <label className="expense-field"><span>Barang / Keperluan yang Dibeli</span><input required autoFocus value={form.item} onChange={(event) => setForm({ ...form, item: event.target.value })} placeholder="Contoh: Es Batu Kristal 20 kg" /></label>
         <div className="expense-form-grid"><label className="expense-field"><span>Kategori</span><select value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })}>{CATEGORIES.map((value) => <option key={value}>{value}</option>)}</select></label><label className="expense-field"><span>Jumlah & Satuan</span><input required value={form.qty} onChange={(event) => setForm({ ...form, qty: event.target.value })} placeholder="Contoh: 4 karung" /></label><label className="expense-field"><span>Total Biaya (Rp)</span><input required type="number" min="1" step="500" value={form.amount} onChange={(event) => setForm({ ...form, amount: event.target.value })} placeholder="Contoh: 60000" /></label><label className="expense-field"><span>Sumber Dana</span><select value={form.source} onChange={(event) => setForm({ ...form, source: event.target.value })}>{SOURCES.map((value) => <option key={value}>{value}</option>)}</select></label></div>
         <label className="expense-field"><span>Toko / Supplier</span><input required value={form.vendor} onChange={(event) => setForm({ ...form, vendor: event.target.value })} placeholder="Contoh: Agen Es Senopati" /></label><label className="expense-field"><span>Tanggal Pengeluaran</span><input required type="date" value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} /></label>

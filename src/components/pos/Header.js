@@ -23,7 +23,7 @@ export default function Header({ search, onSearchChange, onShowHistory, activeOu
       </label>
 
       <div className="pos-header-actions">
-        <label className="pos-outlet-select"><span className="material-symbols-outlined">store</span><select aria-label="Pilih outlet kasir" value={activeOutlet} onChange={e=>onOutletChange?.(e.target.value)}>{outlets.map(outlet=><option key={outlet}>{outlet}</option>)}</select></label><span className="status-pill"><i />Kasir Aktif</span>
+        <label className="pos-outlet-select"><span className="material-symbols-outlined">store</span><select aria-label="Pilih outlet kasir" value={activeOutlet} onChange={e=>onOutletChange?.(e.target.value)}><option value="">Pilih outlet...</option>{outlets.map(outlet=><option key={outlet} value={outlet}>{outlet}</option>)}</select></label><span className="status-pill"><i />Kasir Aktif</span>
         <button className="secondary-button" type="button" onClick={onShowHistory}>
           <span className="material-symbols-outlined">receipt_long</span>
           <span>Riwayat</span>

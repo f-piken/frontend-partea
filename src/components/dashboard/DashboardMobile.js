@@ -18,6 +18,7 @@ export default function DashboardMobile({ dateFrom, dateTo, onDateFromChange, on
         <article><span>Transaksi</span><strong>{data.metrics.orders}</strong></article>
         <article><span>Pengeluaran</span><strong>{data.metrics.expenses}</strong></article>
         <article className="mobile-net-card"><span>Omzet - Pengeluaran</span><strong>{data.metrics.net}</strong></article>
+        {data.metrics.margin !== undefined && <article><span>Total Margin</span><strong>{data.metrics.margin}</strong></article>}
       </section>
       <article className="dashboard-mobile-card dashboard-mobile-chart-card">
         <div className="dashboard-mobile-card-heading"><h2>Tren Penjualan</h2><span>{shortPeak}</span></div>

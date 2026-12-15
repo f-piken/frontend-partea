@@ -1,9 +1,11 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { useSync } from "../../lib/useSync";
 
 const rp=n=>new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(n);
 export default function ReportsPage(){
  const [tx,setTx]=useState([]),[from,setFrom]=useState(""),[to,setTo]=useState("");
+ useSync("transactions",tx,setTx);
  useEffect(()=>{try{setTx(JSON.parse(localStorage.getItem("partea-pos-transactions-v1")||"[]"))}catch{setTx([])}},[]);
  const filtered=useMemo(()=>tx.filter(t=>{const d=(t.date||t.createdAt||"").slice(0,10);return (!from||d>=from)&&(!to||d<=to)}),[tx,from,to]);
  const completed=filtered.filter(t=>String(t.status||"").toLowerCase().includes("selesai")||String(t.status||"").toLowerCase()==="completed");
