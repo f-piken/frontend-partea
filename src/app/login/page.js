@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { currentUser } from "../../lib/useSync";
 import { PAGE_PERMISSIONS, canOpen } from "../../lib/permissions";
 
-const API = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api";
+const API = process.env.NEXT_PUBLIC_API_URL || "http://api.partea.shop/api";
 const DEV = process.env.NODE_ENV !== "production";
 
 const css = `
