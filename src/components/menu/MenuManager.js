@@ -558,7 +558,7 @@ export default function MenuManager() {
                 Foto Produk (Publik)
                 <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => uploadMenuImage(e.target.files?.[0])} disabled={uploadingImage} />
                 <small>{uploadingImage ? "Mengunggah foto..." : "JPG, PNG, atau WEBP. Maksimal 5 MB. Foto disimpan di storage/app/public/products."}</small>
-                {form.img && <img src={form.img.startsWith("http") ? form.img : `${process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, "") || "http://127.0.0.1:8000"}/storage/${form.img.replace(/^\//, "")}`} alt="Pratinjau produk" style={{ width: 84, height: 72, objectFit: "cover", borderRadius: 10 }} />}
+                {form.img && <img src={form.img.startsWith("http") ? form.img : `${process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, "") || "https://api.partea.shop"}/storage/${form.img.replace(/^\//, "")}`} alt="Pratinjau produk" style={{ width: 84, height: 72, objectFit: "cover", borderRadius: 10 }} />}
               </label>
               <label className="menu-field">
                 Harga Jual (Rp)

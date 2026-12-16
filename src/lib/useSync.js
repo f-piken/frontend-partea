@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 
-const API = process.env.NEXT_PUBLIC_API_URL || "http://api.partea.shop/api";
+const API = process.env.NEXT_PUBLIC_API_URL || "https://api.partea.shop/api";
 
 export function currentUser() {
   try { return JSON.parse(localStorage.getItem("partea-user")); } catch { return null; }

@@ -1,12 +1,12 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { useSync } from "../../lib/useSync";
+import { api, useSync } from "../../lib/useSync";
 
 const configs = {
  categories:{title:"Daftar Kategori",singular:"Kategori",unique:["name"],fields:[{key:"name",label:"Nama kategori",required:true},{key:"description",label:"Deskripsi"}],seed:[{id:1,name:"Kopi",description:"Minuman berbasis kopi"},{id:2,name:"Non-Kopi",description:"Minuman tanpa kopi"},{id:3,name:"Makanan",description:"Makanan dan pastry"}]},
  units:{title:"Daftar Satuan Berat",singular:"Satuan",unique:["name","symbol"],fields:[{key:"name",label:"Nama satuan",required:true},{key:"symbol",label:"Simbol",required:true},{key:"description",label:"Keterangan"},{key:"base_unit_id",label:"Turunan dari"},{key:"factor",label:"Nilai konversi",type:"number"}],seed:[{id:1,name:"Kilogram",symbol:"kg",description:"Satuan berat"},{id:2,name:"Gram",symbol:"gr",description:"Satuan berat"},{id:3,name:"Liter",symbol:"liter",description:"Satuan volume"},{id:4,name:"Pieces",symbol:"pcs",description:"Satuan jumlah"}]},
  outlets:{title:"Daftar Outlet",singular:"Outlet",unique:["code"],fields:[{key:"name",label:"Nama outlet",required:true},{key:"code",label:"Kode outlet",required:true},{key:"address",label:"Alamat"},{key:"phone",label:"Nomor telepon"}],seed:[{id:1,name:"Outlet Pusat",code:"PST",address:"Jl. Contoh No. 1",phone:"081234567890"},{id:2,name:"Outlet Surabaya",code:"SBY",address:"Surabaya",phone:"081234567891"}]},
- users:{title:"Pengguna & Hak Akses",singular:"Pengguna",unique:["username"],fields:[{key:"name",label:"Nama pengguna",required:true},{key:"username",label:"Username",required:true},{key:"role",label:"Peran",options:["Pemilik","Admin","Manager Outlet","Kasir","Staff"]},{key:"outlet",label:"Outlet",options:["Semua Outlet","Outlet Pusat","Outlet Surabaya"]},{key:"status",label:"Status",options:["Aktif","Nonaktif"]},{key:"permissions",label:"Hak akses"}],seed:[{id:1,name:"Rina",username:"rina",role:"Kasir",outlet:"Outlet Pusat",status:"Aktif",permissions:"Kasir, Transaksi"},{id:2,name:"Budi Santoso",username:"budi",role:"Pemilik",outlet:"Semua Outlet",status:"Aktif",permissions:"Semua menu"}]}
+ users:{title:"Pengguna & Hak Akses",singular:"Pengguna",unique:["username"],fields:[{key:"name",label:"Nama pengguna",required:true},{key:"username",label:"Username",required:true},{key:"password",label:"Kata sandi",type:"password"},{key:"role",label:"Peran",options:[]},{key:"outlet",label:"Outlet",options:["Semua Outlet"]},{key:"status",label:"Status",options:["Aktif","Nonaktif"]}],seed:[]}
 };
 
 const css = `
@@ -43,14 +43,25 @@ export default function MasterDataManager({type}){
  const cfg=configs[type]; const key=`partea-master-${type}-v1`;
  const [rows,setRows]=useState(cfg.seed),[ready,setReady]=useState(false),[query,setQuery]=useState(""),[notice,setNotice]=useState(""),[outletOptions,setOutletOptions]=useState(["Semua Outlet","Outlet Pusat","Outlet Surabaya"]);
  const [drafts,setDrafts]=useState({}),[selected,setSelected]=useState([]),[confirming,setConfirming]=useState(false);
- useEffect(()=>{try{const saved=localStorage.getItem(key);if(saved)setRows(JSON.parse(saved));const outlets=JSON.parse(localStorage.getItem("partea-master-outlets-v1")||"[]");if(outlets.length)setOutletOptions(["Semua Outlet",...outlets.map(o=>o.name)]);}catch{}setReady(true)},[key]);
- useEffect(()=>{if(ready)localStorage.setItem(key,JSON.stringify(rows))},[rows,ready,key]);
+ const [roleOptions,setRoleOptions]=useState([]);
+ useEffect(()=>{
+  if(type==="users"){
+   localStorage.removeItem(key);
+   api("users").then(({data})=>setRows(data)).catch(e=>setNotice(e.message));
+   api("roles").then(({data})=>setRoleOptions(data)).catch(()=>{});
+   api("outlets").then(({data})=>setOutletOptions(["Semua Outlet",...data.map(o=>o.name)])).catch(()=>{});
+   setReady(true);return;
+  }
+  try{const saved=localStorage.getItem(key);if(saved)setRows(JSON.parse(saved))}catch{}
+  setReady(true)
+ },[key,type]);
+ useEffect(()=>{if(ready&&type!=="users")localStorage.setItem(key,JSON.stringify(rows))},[rows,ready,key]);
  useSync(type==="users"?null:type,rows,setRows);
  const filtered=useMemo(()=>rows.filter(r=>Object.values(r).some(v=>String(v??"").toLowerCase().includes(query.toLowerCase()))),[rows,query]);
 
  const editing=Object.keys(drafts).length>0;
  const allChecked=filtered.length>0&&filtered.every(r=>selected.includes(r.id));
- const toForm=row=>Object.fromEntries(cfg.fields.map(f=>[f.key,row?.[f.key]??f.options?.[0]??""]));
+ const toForm=row=>Object.fromEntries(cfg.fields.map(f=>[f.key,row?.[f.key]??(f.key==="role"?(roleOptions.includes("Kasir")?"Kasir":roleOptions[0]):f.key==="outlet"?(outletOptions[1]??outletOptions[0]):f.options?.[0])??""]));
 
  function add(){setNotice("");setDrafts(d=>d.new?d:{...d,new:toForm()})}
  function edit(){setDrafts(d=>({...d,...Object.fromEntries(rows.filter(r=>selected.includes(r.id)).map(r=>[r.id,d[r.id]??toForm(r)]))}));setConfirming(false)}
@@ -58,6 +69,21 @@ export default function MasterDataManager({type}){
  function toggleAll(){setSelected(allChecked?[]:filtered.map(r=>r.id));setConfirming(false)}
  function change(id,field,value){setDrafts(d=>({...d,[id]:{...d[id],[field]:value}}))}
 
+ async function saveUsers(next){
+  if(drafts.new&&String(drafts.new.password||"").length<8)return setNotice("Kata sandi minimal 8 karakter.");
+  const touched=next.filter((r,i)=>(drafts.new&&i===0)||drafts[r.id]);
+  try{
+   for(const r of touched)await api(`users/${r.id}`,"PUT",r);
+   setRows(next.map(({password,...r})=>r));cancel();setNotice("Pengguna berhasil disimpan.");
+  }catch(e){setNotice(e.message)}
+ }
+ async function removeUsers(){
+  try{
+   for(const id of selected)await api(`users/${id}`,"DELETE");
+   setNotice(`${selected.length} pengguna dihapus.`);
+  }catch(e){setNotice(e.message)}
+  api("users").then(({data})=>setRows(data)).catch(()=>{});cancel();
+ }
  function save(){
   if(type==="units")Object.values(drafts).forEach(d=>{if(!d.base_unit_id)d.factor=""});
   const next=rows.map(r=>drafts[r.id]?{...r,...drafts[r.id]}:r);
@@ -72,9 +98,10 @@ export default function MasterDataManager({type}){
   if(type==="units")for(const d of Object.values(drafts)){
    if(d.base_unit_id&&!(Number(d.factor)>0))return setNotice("Nilai konversi harus lebih dari 0.");
   }
+  if(type==="users")return saveUsers(next);
   setRows(next);cancel();setNotice(`${cfg.singular} berhasil disimpan.`);
  }
- function remove(){setRows(v=>v.filter(r=>!selected.includes(r.id)));setNotice(`${selected.length} data dihapus.`);cancel()}
+ function remove(){if(type==="users")return removeUsers();setRows(v=>v.filter(r=>!selected.includes(r.id)));setNotice(`${selected.length} data dihapus.`);cancel()}
 
  function input(id,f){
   const props={value:drafts[id][f.key],"aria-label":f.label,onChange:e=>change(id,f.key,e.target.value),onKeyDown:e=>{if(e.key==="Enter")save();if(e.key==="Escape")cancel()}};
@@ -86,11 +113,13 @@ export default function MasterDataManager({type}){
    const base=rows.find(r=>String(r.id)===String(drafts[id].base_unit_id));
    return <><input {...props} type="number" min="0" step="any" disabled={!base} placeholder={base?"Contoh: 0.001":"—"}/>{base&&<small>1 {drafts[id].symbol||"satuan ini"} = {drafts[id].factor||"?"} {base.symbol}</small>}</>;
   }
-  if(f.options)return <select {...props}>{(f.key==="outlet"?outletOptions:f.options).map(o=><option key={o}>{o}</option>)}</select>;
+  if(f.type==="password")return <input {...props} type="password" autoComplete="new-password" placeholder={id==="new"?"Min. 8 karakter":"Kosongkan jika tidak diubah"}/>;
+  if(f.options)return <select {...props}>{(f.key==="outlet"?outletOptions:f.key==="role"?roleOptions:f.options).map(o=><option key={o}>{o}</option>)}</select>;
   return <input {...props} placeholder={f.label} autoFocus={id==="new"&&f===cfg.fields[0]}/>;
  }
 
  function show(row,f){
+  if(f.key==="password")return "••••••••";
   const base=rows.find(r=>String(r.id)===String(row.base_unit_id));
   if(f.key==="base_unit_id")return base?`${base.name} (${base.symbol})`:"Satuan dasar";
   if(f.key==="factor")return base?`1 ${row.symbol} = ${Number(row.factor).toLocaleString("id-ID",{maximumFractionDigits:6})} ${base.symbol}`:"—";
@@ -113,7 +142,7 @@ export default function MasterDataManager({type}){
     {!filtered.length&&!drafts.new&&<tr><td colSpan={cfg.fields.length+1} className="master-empty">Data tidak ditemukan.</td></tr>}
    </tbody>
   </table></div>
-  <p className="master-footnote">{type==="users"?"Data tersimpan pada browser ini (localStorage).":"Data tersimpan di database."}</p>
+  <p className="master-footnote">Data tersimpan di database.</p>
  </section>
  {(editing||selected.length>0)&&<div className="master-island" role="toolbar">
   {editing?<><span>Mode input</span><button className="primary" onClick={save}>Simpan</button><button onClick={cancel}>Batal</button></>

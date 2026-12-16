@@ -1,12 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { currentUser } from "../../lib/useSync";
 import { PAGE_PERMISSIONS, canOpen } from "../../lib/permissions";
 
-const API = process.env.NEXT_PUBLIC_API_URL || "http://api.partea.shop/api";
-const DEV = process.env.NODE_ENV !== "production";
+const API = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api";
 
 const css = `
 @import url("https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Work+Sans:wght@400;500;600&display=swap");
@@ -47,8 +44,6 @@ const Brand = () => (
 );
 
 export default function LoginPage() {
-  const pathname = usePathname();
-  const isAdminLogin = pathname === "/login/admin";
   const [form, setForm] = useState({ username: "", password: "" });
   const [user, setUser] = useState(null);
   const [show, setShow] = useState(false);
@@ -72,7 +67,7 @@ export default function LoginPage() {
     setBusy(true);
     setMessage("");
     try {
-      const { token, user } = await post(isAdminLogin ? "login/admin" : "login", form);
+      const { token, user } = await post("login", form);
       localStorage.setItem("partea-token", token);
       localStorage.setItem("partea-user", JSON.stringify(user));
       const first = ["/dashboard", ...Object.keys(PAGE_PERMISSIONS)].find((p) => canOpen(user, p));
@@ -109,8 +104,8 @@ export default function LoginPage() {
         <div className="lg-card">
           <Brand />
           <div>
-            <h1>{isAdminLogin ? "Masuk Panel Admin" : "Masuk Kasir & Pegawai"}</h1>
-            <p>{user ? `Sedang bertugas: ${user.name} (${user.outlet})` : isAdminLogin ? "Khusus Pemilik, Admin, dan Manager Outlet." : "Khusus akun Kasir dan Staff/Pegawai."}</p>
+            <h1>Masuk ke Kopi Sore</h1>
+            <p>{user ? `Sedang bertugas: ${user.name} (${user.outlet})` : "Masukkan email atau ID karyawan untuk membuka kasir dan panel admin."}</p>
           </div>
           {user ? (
             <button type="button" className="primary" onClick={logout}>Keluar / ganti petugas</button>
@@ -136,19 +131,6 @@ export default function LoginPage() {
                 {busy ? "Memproses..." : "Masuk ke Sistem"}
               </button>
             </form>
-          )}
-          <p style={{fontSize:12,textAlign:"center"}}>
-            {isAdminLogin ? <>Bertugas sebagai kasir/pegawai? <Link href="/login">Masuk di sini</Link></> : <>Akses pemilik/admin? <Link href="/login/admin">Masuk panel admin</Link></>}
-          </p>
-          {DEV && !user && (
-            <div className="lg-demo">
-              <span>Akses cepat demo:</span>
-              <span>
-                {(isAdminLogin ? [["Pemilik", "budi"]] : [["Kasir", "rina"]]).map(([label, username]) => (
-                  <button key={username} type="button" onClick={() => setForm({ username, password: "password123" })}>{label}</button>
-                ))}
-              </span>
-            </div>
           )}
         </div>
       </section>
